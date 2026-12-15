@@ -1,0 +1,44 @@
+name: Integrations CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: SDK, Shopify & WooCommerce PHP Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Run SDK, Shopify & WooCommerce Inline JS tests
+        run: node --test sdk/test-sdk.mjs shopify/test-checkout.mjs
+
+      - name: Run WooCommerce PHP 8.x lint & unit tests
+        run: |
+          set -euo pipefail
+          php -v
+          php -l woocommerce/tachyon-checkout.php
+          php -l woocommerce/uninstall.php
+          php -l woocommerce/test-plugin.php
+          php woocommerce/test-plugin.php
+
+      - name: Build release ZIP archives smoke test
+        run: |
+          set -euo pipefail
+          python3 scripts/build-zips.py
+          ls -lh dist/

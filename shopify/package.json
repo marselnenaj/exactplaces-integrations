@@ -1,0 +1,16 @@
+{
+  "name": "exactplaces-shopify-checkout-extension",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shopify Checkout UI Extension for GDPR-friendly address autocomplete and inline validation powered by ExactPlaces (Tachyon MIT).",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@shopify/ui-extensions": "2025.1.x",
+    "@shopify/ui-extensions-react": "2025.1.x",
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0"
+  }
+}

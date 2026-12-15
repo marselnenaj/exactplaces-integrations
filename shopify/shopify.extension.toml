@@ -1,0 +1,39 @@
+api_version = "2025-01"
+
+[[extensions]]
+name = "ExactPlaces Address Autocomplete"
+handle = "exactplaces-checkout-address-autocomplete"
+type = "ui_extension"
+
+[[extensions.targeting]]
+module = "./src/Checkout.jsx"
+target = "purchase.checkout.delivery-address.render-before"
+
+[extensions.capabilities]
+network_access = true
+api_access = false
+
+[extensions.settings]
+[[extensions.settings.fields]]
+key = "api_base_url"
+type = "single_line_text_field"
+name = "ExactPlaces API Base URL"
+description = "Base URL of your ExactPlaces EU endpoint (default: https://eu-api.exactplaces.com)"
+
+[[extensions.settings.fields]]
+key = "publishable_key"
+type = "single_line_text_field"
+name = "Publishable API Key"
+description = "Domain-restricted publishable key (pk_live_...) from the ExactPlaces Dashboard"
+
+[[extensions.settings.fields]]
+key = "language"
+type = "single_line_text_field"
+name = "Preferred Language (Optional)"
+description = "Optional 2-letter code (de, en, fr, it). Defaults to checkout locale."
+
+[[extensions.settings.fields]]
+key = "enable_validation"
+type = "boolean"
+name = "Enable Inline Address Validation"
+description = "Verify selected delivery addresses with POST /v1/validate and display a confirmation badge."

@@ -1,0 +1,37 @@
+{
+  "name": "@tachyon-cloud/sdk",
+  "version": "1.0.0",
+  "description": "Zero-dependency JavaScript/TypeScript SDK and <tachyon-address> Web Component for ExactPlaces (Powered by Tachyon MIT).",
+  "license": "MIT",
+  "type": "module",
+  "main": "./tachyon-sdk.mjs",
+  "module": "./tachyon-sdk.mjs",
+  "types": "./tachyon-sdk.d.ts",
+  "exports": {
+    ".": {
+      "types": "./tachyon-sdk.d.ts",
+      "import": "./tachyon-sdk.mjs",
+      "default": "./tachyon-sdk.mjs"
+    }
+  },
+  "files": [
+    "tachyon-sdk.mjs",
+    "tachyon-sdk.d.ts"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "geocoding",
+    "address-autocomplete",
+    "address-validation",
+    "photon",
+    "tachyon",
+    "web-component",
+    "gdpr"
+  ],
+  "scripts": {
+    "test": "node --test test-sdk.mjs"
+  }
+}
