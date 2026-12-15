@@ -137,7 +137,7 @@ export function createTachyonClient(config = {}) {
   }
   const defaultHeaders = { ...(config.defaultHeaders || {}) };
   const parsedConfigTimeout =
-    config.timeoutMs === undefined || config.timeoutMs === null
+    config.timeoutMs === undefined || config.timeoutMs === null || config.timeoutMs === ""
       ? DEFAULT_TIMEOUT_MS
       : Number(config.timeoutMs);
   const defaultTimeoutMs =
@@ -159,8 +159,14 @@ export function createTachyonClient(config = {}) {
     const reqController = controller || new AbortController();
     const unlinkExternal = linkSignals(signal, reqController);
 
+    const parsedTimeout =
+      timeoutMs !== undefined && timeoutMs !== null && timeoutMs !== ""
+        ? Number(timeoutMs)
+        : NaN;
     const effectiveTimeout =
-      timeoutMs !== undefined && timeoutMs !== null ? Number(timeoutMs) : defaultTimeoutMs;
+      Number.isFinite(parsedTimeout) && parsedTimeout >= 0
+        ? parsedTimeout
+        : defaultTimeoutMs;
     let timeoutHandle = null;
     if (effectiveTimeout > 0) {
       timeoutHandle = setTimeout(() => {
@@ -452,8 +458,8 @@ export function createTachyonClient(config = {}) {
 
     async remove(id, options = {}) {
       const normalizedId = String(id || "").trim();
-      if (!normalizedId) {
-        throw new TachyonError("Overlay remove requires an overlay 'id'.", {
+      if (!normalizedId || normalizedId === "." || normalizedId === "..") {
+        throw new TachyonError("Overlay remove requires a valid overlay 'id'.", {
           status: 400,
           code: "bad_request"
         });
@@ -727,10 +733,19 @@ export class TachyonAddressElement extends BaseHTMLElement {
       return;
     }
     this._secretKeyBlocked = false;
-    this._client = createTachyonClient({
-      apiKey,
-      baseUrl: this.getAttribute("base-url") || DEFAULT_BASE_URL
-    });
+    try {
+      this._client = createTachyonClient({
+        apiKey,
+        baseUrl: this.getAttribute("base-url") || DEFAULT_BASE_URL
+      });
+    } catch (err) {
+      this._client = null;
+      if (typeof console !== "undefined" && typeof console.error === "function") {
+        console.error(
+          `[tachyon-address] Failed to initialize client: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
+    }
   }
 
   _syncAttributes() {
@@ -917,6 +932,7 @@ export class TachyonAddressElement extends BaseHTMLElement {
     }
 
     this._debounceTimer = setTimeout(async () => {
+      if (!this._client || this._secretKeyBlocked) return;
       try {
         const res = await this._client.search({
           q,

@@ -619,11 +619,43 @@ JS;
         }
 
         private function sanitize_endpoint(string $raw): string {
-            $url = esc_url_raw(trim($raw), ['https']);
-            if ($url === '' || stripos($url, 'https://') !== 0) {
+            $trimmed = trim($raw);
+            if ($trimmed === '' || str_contains($trimmed, '?') || str_contains($trimmed, '#')) {
                 return self::DEFAULT_ENDPOINT;
             }
-            return rtrim($url, '/');
+            $url = esc_url_raw($trimmed, ['https']);
+            if ($url === '' || str_contains($url, '?') || str_contains($url, '#')) {
+                return self::DEFAULT_ENDPOINT;
+            }
+            $parsed = wp_parse_url($url);
+            if (!is_array($parsed)) {
+                return self::DEFAULT_ENDPOINT;
+            }
+            $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+            $host = (string) ($parsed['host'] ?? '');
+            if (
+                $scheme !== 'https'
+                || $host === ''
+                || isset($parsed['user'])
+                || isset($parsed['pass'])
+                || isset($parsed['query'])
+                || isset($parsed['fragment'])
+            ) {
+                return self::DEFAULT_ENDPOINT;
+            }
+            $rebuilt = 'https://' . $host;
+            if (isset($parsed['port'])) {
+                $port = (int) $parsed['port'];
+                if ($port < 1 || $port > 65535) {
+                    return self::DEFAULT_ENDPOINT;
+                }
+                $rebuilt .= ':' . $port;
+            }
+            $path = isset($parsed['path']) ? rtrim((string) $parsed['path'], '/') : '';
+            if ($path !== '') {
+                $rebuilt .= $path;
+            }
+            return $rebuilt;
         }
 
         private function get_site_origin(): string {

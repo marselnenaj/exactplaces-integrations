@@ -119,6 +119,34 @@ namespace {
     assert_true(get_option('tachyon_checkout_lang') === 'fr', 'Lang must normalize to 2-char lowercase');
     assert_true(get_option('tachyon_checkout_validate_mode') === 'no', 'Invalid validate_mode must fall back to no');
 
+    // Reject endpoint URLs containing credentials, query strings, or fragments; allow valid HTTPS with port & path
+    foreach ([
+        'https://user:pass@geo.example.at',
+        'https://user@geo.example.at/v1',
+        'https://geo.example.at?token=leak',
+        'https://geo.example.at/proxy?foo=bar',
+        'https://geo.example.at#fragment',
+        'https://geo.example.at/proxy#hash',
+        'https://geo.example.at?',
+        'https://geo.example.at#',
+    ] as $bad_endpoint) {
+        update_option('tachyon_checkout_endpoint', $bad_endpoint);
+        $plugin->save_settings_tab();
+        assert_true(
+            get_option('tachyon_checkout_endpoint') === 'https://eu-api.exactplaces.com',
+            "Unsafe endpoint '{$bad_endpoint}' must fall back to HTTPS default"
+        );
+    }
+
+    update_option('tachyon_checkout_endpoint', 'https://geo.example.at:8443/proxy///');
+    $plugin->save_settings_tab();
+    assert_true(
+        get_option('tachyon_checkout_endpoint') === 'https://geo.example.at:8443/proxy',
+        'Valid HTTPS endpoint with port and path must be preserved and trimmed'
+    );
+    update_option('tachyon_checkout_endpoint', 'https://eu-api.exactplaces.com');
+    $plugin->save_settings_tab();
+
     // Reject sk_live_ in publishable key option
     update_option('tachyon_checkout_publishable_key', 'sk_live_leaked_secret');
     $plugin->save_settings_tab();

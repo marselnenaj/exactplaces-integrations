@@ -361,4 +361,61 @@ describe("@tachyon-cloud/sdk", () => {
     assert.equal(typeof TachyonAddressElement, "function");
     assert.equal(registerTachyonAddressElement(), false);
   });
+
+  it("rejects dot-segment traversal IDs ('.' and '..') in overlays.remove()", async () => {
+    const client = createTachyonClient({ apiKey: "sk_live_ov", baseUrl });
+    const countBefore = recordedRequests.length;
+    for (const badId of [".", "..", " .. ", " . "]) {
+      await assert.rejects(
+        client.overlays.remove(badId),
+        (err) => err instanceof TachyonError && err.status === 400 && err.code === "bad_request"
+      );
+    }
+    assert.equal(recordedRequests.length, countBefore, "must reject traversal IDs without issuing HTTP requests");
+  });
+
+  it("falls back to defaultTimeoutMs when per-request timeoutMs is NaN or invalid", async () => {
+    const client = createTachyonClient({ apiKey: "pk_live_timeout", baseUrl, timeoutMs: 40 });
+    await assert.rejects(
+      client.search("slow-query", { timeoutMs: Number.NaN }),
+      (err) => err && (err.name === "TimeoutError" || err.name === "AbortError")
+    );
+    await assert.rejects(
+      client.search("slow-query", { timeoutMs: "not-a-number" }),
+      (err) => err && (err.name === "TimeoutError" || err.name === "AbortError")
+    );
+    await assert.rejects(
+      client.search("slow-query", { timeoutMs: -10 }),
+      (err) => err && (err.name === "TimeoutError" || err.name === "AbortError")
+    );
+  });
+
+  it("fails closed in TachyonAddressElement._syncClient() on invalid or insecure base-url", () => {
+    const errors = [];
+    const origError = console.error;
+    console.error = (...args) => errors.push(args.join(" "));
+    try {
+      const el = new TachyonAddressElement();
+      el.getAttribute = (name) => {
+        if (name === "api-key") return "pk_live_valid_123";
+        if (name === "base-url") return "http://insecure.example.com";
+        return null;
+      };
+      assert.doesNotThrow(() => el._syncClient());
+      assert.equal(el._client, null);
+      assert.ok(errors.some((m) => /tachyon-address/i.test(m)));
+
+      errors.length = 0;
+      el.getAttribute = (name) => {
+        if (name === "api-key") return "pk_live_valid_123";
+        if (name === "base-url") return "not-a-valid-url";
+        return null;
+      };
+      assert.doesNotThrow(() => el._syncClient());
+      assert.equal(el._client, null);
+      assert.ok(errors.some((m) => /tachyon-address/i.test(m)));
+    } finally {
+      console.error = origError;
+    }
+  });
 });
