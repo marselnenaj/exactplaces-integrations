@@ -121,7 +121,7 @@ export class ExactPlaces implements INodeType {
             action: 'Search addresses and places',
           },
           {
-            name: 'Validate Address',
+            name: 'Validate',
             value: 'validate',
             action: 'Validate and standardize an address',
           },
