@@ -50,10 +50,14 @@ export class ExactPlaces implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'ExactPlaces',
     name: 'exactPlaces',
-    icon: 'file:exactplaces.svg',
+    icon: {
+      light: 'file:exactplaces.svg',
+      dark: 'file:exactplaces.dark.svg',
+    },
     group: ['transform'],
     version: 1,
-    subtitle: '={{$parameter["operation"]}}',
+    usableAsTool: true,
+    subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
     description:
       'EU-sovereign geocoding, address validation, deliverability, places, routing, isochrones, and geofencing',
     defaults: {
@@ -69,10 +73,32 @@ export class ExactPlaces implements INodeType {
     ],
     properties: [
       {
+        displayName: 'Resource',
+        name: 'resource',
+        type: 'options',
+        noDataExpression: true,
+        options: [
+          {
+            name: 'Address & Place',
+            value: 'address',
+          },
+          {
+            name: 'Routing & Geo',
+            value: 'routing',
+          },
+        ],
+        default: 'address',
+      },
+      {
         displayName: 'Operation',
         name: 'operation',
         type: 'options',
         noDataExpression: true,
+        displayOptions: {
+          show: {
+            resource: ['address'],
+          },
+        },
         options: [
           {
             name: 'Batch Geocode',
@@ -80,24 +106,9 @@ export class ExactPlaces implements INodeType {
             action: 'Geocode a batch of addresses',
           },
           {
-            name: 'Calculate Route',
-            value: 'route',
-            action: 'Calculate a route',
-          },
-          {
             name: 'Deliverability Check',
             value: 'deliverability',
             action: 'Score postal deliverability',
-          },
-          {
-            name: 'Geofence Check',
-            value: 'geofence',
-            action: 'Check geofence membership',
-          },
-          {
-            name: 'Isochrone Contours',
-            value: 'isochrone',
-            action: 'Compute reachability polygons',
           },
           {
             name: 'Places Search (POI)',
@@ -118,52 +129,89 @@ export class ExactPlaces implements INodeType {
         default: 'search',
       },
       {
+        displayName: 'Operation',
+        name: 'operation',
+        type: 'options',
+        noDataExpression: true,
+        displayOptions: {
+          show: {
+            resource: ['routing'],
+          },
+        },
+        options: [
+          {
+            name: 'Calculate Route',
+            value: 'route',
+            action: 'Calculate a route',
+          },
+          {
+            name: 'Geofence Check',
+            value: 'geofence',
+            action: 'Check geofence membership',
+          },
+          {
+            name: 'Isochrone Contours',
+            value: 'isochrone',
+            action: 'Compute reachability polygons',
+          },
+        ],
+        default: 'route',
+      },
+      {
         displayName: 'Query',
         name: 'query',
         type: 'string',
+        required: true,
         default: '',
-        displayOptions: { show: { operation: ['search', 'placesSearch'] } },
+        displayOptions: {
+          show: {
+            resource: ['address'],
+            operation: ['search', 'placesSearch'],
+          },
+        },
       },
       {
         displayName: 'Address',
         name: 'address',
         type: 'string',
+        required: true,
         default: '',
-        displayOptions: { show: { operation: ['validate', 'deliverability'] } },
-      },
-      {
-        displayName: 'Country Code',
-        name: 'countrycode',
-        type: 'string',
-        default: '',
-        placeholder: 'AT',
-        displayOptions: { show: { operation: ['search', 'validate', 'deliverability'] } },
-      },
-      {
-        displayName: 'Language',
-        name: 'lang',
-        type: 'string',
-        default: 'en',
-        displayOptions: { show: { operation: ['search', 'placesSearch', 'route'] } },
+        displayOptions: {
+          show: {
+            resource: ['address'],
+            operation: ['validate', 'deliverability'],
+          },
+        },
       },
       {
         displayName: 'Latitude',
         name: 'lat',
         type: 'number',
+        required: true,
         default: 48.2082,
-        displayOptions: { show: { operation: ['isochrone', 'geofence', 'placesSearch'] } },
+        displayOptions: {
+          show: {
+            operation: ['isochrone', 'geofence', 'placesSearch'],
+          },
+        },
       },
       {
         displayName: 'Longitude',
         name: 'lon',
         type: 'number',
+        required: true,
         default: 16.3738,
-        displayOptions: { show: { operation: ['isochrone', 'geofence', 'placesSearch'] } },
+        displayOptions: {
+          show: {
+            operation: ['isochrone', 'geofence', 'placesSearch'],
+          },
+        },
       },
       {
         displayName: 'Profile',
         name: 'profile',
         type: 'options',
+        required: true,
         options: [
           { name: 'Bicycle', value: 'bicycle' },
           { name: 'Car', value: 'car' },
@@ -171,22 +219,62 @@ export class ExactPlaces implements INodeType {
           { name: 'Truck', value: 'truck' },
         ],
         default: 'car',
-        displayOptions: { show: { operation: ['route', 'isochrone'] } },
+        displayOptions: {
+          show: {
+            resource: ['routing'],
+            operation: ['route', 'isochrone'],
+          },
+        },
       },
       {
         displayName: 'Contours (Minutes, Comma-Separated)',
         name: 'contoursMinutes',
         type: 'string',
+        required: true,
         default: '10,20',
-        displayOptions: { show: { operation: ['isochrone'] } },
+        displayOptions: {
+          show: {
+            resource: ['routing'],
+            operation: ['isochrone'],
+          },
+        },
       },
       {
         displayName: 'JSON Payload',
         name: 'jsonPayload',
         type: 'json',
+        required: true,
         default: '{}',
         description: 'JSON payload for batch items, route coordinates, or geofence polygons',
-        displayOptions: { show: { operation: ['batch', 'route', 'geofence'] } },
+        displayOptions: {
+          show: {
+            operation: ['batch', 'route', 'geofence'],
+          },
+        },
+      },
+      {
+        displayName: 'Additional Options',
+        name: 'additionalOptions',
+        type: 'collection',
+        placeholder: 'Add Option',
+        default: {},
+        options: [
+          {
+            displayName: 'Country Code',
+            name: 'countrycode',
+            type: 'string',
+            default: '',
+            placeholder: 'AT',
+            description: 'Optional ISO 3166-1 alpha-2 country code filter',
+          },
+          {
+            displayName: 'Language',
+            name: 'lang',
+            type: 'string',
+            default: 'en',
+            description: 'Optional 2-letter language code for labels and instructions',
+          },
+        ],
       },
     ],
   };
@@ -215,6 +303,9 @@ export class ExactPlaces implements INodeType {
 
     for (let i = 0; i < items.length; i++) {
       const operation = String(this.getNodeParameter('operation', i));
+      const additionalOptions = this.getNodeParameter('additionalOptions', i, {}) as IDataObject;
+      const lang = String(additionalOptions.lang || 'en');
+      const countrycode = String(additionalOptions.countrycode || '') || undefined;
       let response: IDataObject;
 
       if (operation === 'search') {
@@ -223,8 +314,8 @@ export class ExactPlaces implements INodeType {
           url: `${baseUrl}/v1/search`,
           qs: {
             q: String(this.getNodeParameter('query', i, '')),
-            lang: String(this.getNodeParameter('lang', i, 'en')),
-            countrycode: String(this.getNodeParameter('countrycode', i, '')) || undefined,
+            lang,
+            countrycode,
           },
         });
       } else if (operation === 'validate' || operation === 'deliverability') {
@@ -234,7 +325,7 @@ export class ExactPlaces implements INodeType {
           url: `${baseUrl}${endpoint}`,
           body: {
             address: String(this.getNodeParameter('address', i, '')),
-            countrycode: String(this.getNodeParameter('countrycode', i, '')) || undefined,
+            countrycode,
           },
         });
       } else if (operation === 'batch') {
@@ -253,7 +344,7 @@ export class ExactPlaces implements INodeType {
           url: `${baseUrl}/v1/route`,
           body: {
             profile: String(this.getNodeParameter('profile', i, 'car')),
-            lang: String(this.getNodeParameter('lang', i, 'en')),
+            lang,
             ...payload,
           },
         });
@@ -280,7 +371,7 @@ export class ExactPlaces implements INodeType {
             q: String(this.getNodeParameter('query', i, '')),
             lat: Number(this.getNodeParameter('lat', i)),
             lon: Number(this.getNodeParameter('lon', i)),
-            lang: String(this.getNodeParameter('lang', i, 'en')),
+            lang,
           },
         });
       } else if (operation === 'geofence') {
@@ -301,7 +392,7 @@ export class ExactPlaces implements INodeType {
         });
       }
 
-      returnData.push({ json: response });
+      returnData.push({ json: response, pairedItem: { item: i } });
     }
 
     return [returnData];

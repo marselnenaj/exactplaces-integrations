@@ -11,7 +11,10 @@ export class ExactPlacesApi implements ICredentialType {
 
   displayName = 'ExactPlaces API';
 
-  icon: Icon = 'file:../nodes/ExactPlaces/exactplaces.svg';
+  icon: Icon = {
+    light: 'file:../nodes/ExactPlaces/exactplaces.svg',
+    dark: 'file:../nodes/ExactPlaces/exactplaces.dark.svg',
+  };
 
   documentationUrl = 'https://exactplaces.com/docs';
 
