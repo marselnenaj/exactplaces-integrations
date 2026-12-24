@@ -1,0 +1,40 @@
+name: Publish n8n-nodes-exactplaces with npm Provenance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: n8n-nodes-exactplaces
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (npm 11+ for OIDC Trusted Publishing)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build n8n node
+        run: npm run build
+
+      - name: Verify compiled outputs
+        run: |
+          test -f dist/nodes/ExactPlaces/ExactPlaces.node.js
+          test -f dist/nodes/ExactPlaces/ExactPlaces.node.json
+          test -f dist/nodes/ExactPlaces/exactplaces.svg
+          test -f dist/credentials/ExactPlacesApi.credentials.js
+
+      - name: Publish to npm with Sigstore Provenance
+        run: npm publish --provenance --access public

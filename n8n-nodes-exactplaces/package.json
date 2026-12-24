@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-exactplaces",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Official n8n community node for ExactPlaces v2: EU-hosted geocoding, address validation (7 EU registers), 182M POIs, CCH routing, isochrones & geofencing.",
   "keywords": [
     "n8n-community-node-package",
