@@ -1,43 +1,58 @@
-export class ExactPlacesApi {
-  name = "exactPlacesApi";
-  displayName = "ExactPlaces API";
-  documentationUrl = "https://exactplaces.com/docs";
-  properties = [
+import type {
+  IAuthenticateGeneric,
+  ICredentialTestRequest,
+  ICredentialType,
+  Icon,
+  INodeProperties,
+} from 'n8n-workflow';
+
+export class ExactPlacesApi implements ICredentialType {
+  name = 'exactPlacesApi';
+
+  displayName = 'ExactPlaces API';
+
+  icon: Icon = 'file:../nodes/ExactPlaces/exactplaces.svg';
+
+  documentationUrl = 'https://exactplaces.com/docs';
+
+  properties: INodeProperties[] = [
     {
-      displayName: "API Key",
-      name: "apiKey",
-      type: "string",
+      displayName: 'API Key',
+      name: 'apiKey',
+      type: 'string',
       typeOptions: { password: true },
-      default: "",
+      default: '',
       required: true,
-      description: "ExactPlaces server-side secret key (sk_live_...)"
+      description: 'ExactPlaces server-side secret key (sk_live_...)',
     },
     {
-      displayName: "Base URL",
-      name: "baseUrl",
-      type: "string",
-      default: "https://eu-api.exactplaces.com",
+      displayName: 'Base URL',
+      name: 'baseUrl',
+      type: 'string',
+      default: 'https://eu-api.exactplaces.com',
       required: false,
-      description: "Optional HTTPS API base URL (default: https://eu-api.exactplaces.com)"
-    }
+      description: 'Optional HTTPS API base URL (default: https://eu-api.exactplaces.com)',
+    },
   ];
-  authenticate = {
-    type: "generic",
+
+  authenticate: IAuthenticateGeneric = {
+    type: 'generic',
     properties: {
       headers: {
-        Authorization: "=Bearer {{$credentials.apiKey}}"
-      }
-    }
+        Authorization: '=Bearer {{$credentials?.apiKey}}',
+      },
+    },
   };
-  test = {
+
+  test: ICredentialTestRequest = {
     request: {
-      baseURL: "={{$credentials.baseUrl || 'https://eu-api.exactplaces.com'}}",
-      url: "/v1/search",
-      method: "GET",
+      baseURL: '={{$credentials?.baseUrl || "https://eu-api.exactplaces.com"}}',
+      url: '/v1/search',
+      method: 'GET',
       qs: {
-        q: "Wien",
-        limit: 1
-      }
-    }
+        q: 'Wien',
+        limit: 1,
+      },
+    },
   };
 }
