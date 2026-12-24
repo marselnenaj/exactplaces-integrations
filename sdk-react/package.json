@@ -1,8 +1,18 @@
 {
   "name": "@exactplaces/react",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-build ESM React 18/19 hooks, accessible address autocomplete combobox, routing/isochrone hook, and static map URL builder for ExactPlaces.",
   "license": "MIT",
+  "homepage": "https://exactplaces.com/docs",
+  "author": {
+    "name": "Marsel Nenaj",
+    "email": "support@exactplaces.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marselnenaj/exactplaces-integrations.git",
+    "directory": "sdk-react"
+  },
   "type": "module",
   "main": "./index.mjs",
   "module": "./index.mjs",

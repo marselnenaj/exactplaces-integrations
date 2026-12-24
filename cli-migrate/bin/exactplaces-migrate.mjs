@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { DEFAULT_BASE_URL, scanRepository } from "../src/scanner.mjs";
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 
 function printHelp() {
   const help = `exactplaces-migrate v${VERSION}

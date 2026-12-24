@@ -1,8 +1,18 @@
 {
-  "name": "@tachyon-cloud/sdk",
-  "version": "1.0.0",
-  "description": "Zero-dependency JavaScript/TypeScript SDK and <tachyon-address> Web Component for ExactPlaces (Powered by Tachyon MIT).",
+  "name": "@exactplaces/sdk",
+  "version": "1.0.1",
+  "description": "Zero-dependency JavaScript/TypeScript SDK and <tachyon-address> Web Component for ExactPlaces (EU-sovereign geocoding, address validation & routing).",
   "license": "MIT",
+  "homepage": "https://exactplaces.com/docs",
+  "author": {
+    "name": "Marsel Nenaj",
+    "email": "support@exactplaces.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/marselnenaj/exactplaces-integrations.git",
+    "directory": "sdk"
+  },
   "type": "module",
   "main": "./tachyon-sdk.mjs",
   "module": "./tachyon-sdk.mjs",
@@ -17,13 +27,15 @@
   "files": [
     "tachyon-sdk.mjs",
     "tachyon-sdk.d.ts",
-    "LICENSE"
+    "LICENSE",
+    "README.md"
   ],
   "sideEffects": false,
   "engines": {
     "node": ">=20.0.0"
   },
   "keywords": [
+    "exactplaces",
     "geocoding",
     "address-autocomplete",
     "address-validation",
