@@ -21,4 +21,23 @@ export class ExactPlacesApi {
       description: "Optional HTTPS API base URL (default: https://eu-api.exactplaces.com)"
     }
   ];
+  authenticate = {
+    type: "generic",
+    properties: {
+      headers: {
+        Authorization: "=Bearer {{$credentials.apiKey}}"
+      }
+    }
+  };
+  test = {
+    request: {
+      baseURL: "={{$credentials.baseUrl || 'https://eu-api.exactplaces.com'}}",
+      url: "/v1/search",
+      method: "GET",
+      qs: {
+        q: "Wien",
+        limit: 1
+      }
+    }
+  };
 }

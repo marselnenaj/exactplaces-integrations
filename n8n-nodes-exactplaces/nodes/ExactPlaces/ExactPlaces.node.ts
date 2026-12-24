@@ -59,6 +59,7 @@ export class ExactPlaces {
   description = {
     displayName: "ExactPlaces",
     name: "exactPlaces",
+    icon: "file:exactplaces.svg",
     group: ["transform"],
     version: 1,
     subtitle: '={{$parameter["operation"]}}',
