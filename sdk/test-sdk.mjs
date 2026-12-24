@@ -414,8 +414,128 @@ describe("@tachyon-cloud/sdk", () => {
       assert.doesNotThrow(() => el._syncClient());
       assert.equal(el._client, null);
       assert.ok(errors.some((m) => /tachyon-address/i.test(m)));
+
+      // Reject legacy tch_* secret key and control chars in Web Component
+      for (const badKey of ["tch_live_secret_123", "TCH_legacy_key", "pk_live_abc\r\nX-Evil: 1"]) {
+        errors.length = 0;
+        el.getAttribute = (name) => {
+          if (name === "api-key") return badKey;
+          if (name === "base-url") return "https://eu-api.exactplaces.com";
+          return null;
+        };
+        assert.doesNotThrow(() => el._syncClient());
+        assert.equal(el._client, null);
+        assert.equal(el._secretKeyBlocked, true);
+        assert.ok(errors.some((m) => /tachyon-address/i.test(m)));
+      }
     } finally {
       console.error = origError;
     }
+  });
+
+  it("rejects sk_* and tch_* secret keys in browser, ASCII control chars, HTTP redirects, and >16 MiB responses", async () => {
+    const prevWindow = globalThis.window;
+    const prevDocument = globalThis.document;
+    globalThis.window = {};
+    globalThis.document = {};
+    try {
+      for (const secretKey of ["sk_live_abc", "SK_test_123", "tch_live_legacy", "TCH_secret_456"]) {
+        assert.throws(
+          () => createTachyonClient({ apiKey: secretKey, baseUrl }),
+          (err) => err instanceof TachyonError && err.code === "secret_key_in_browser"
+        );
+      }
+    } finally {
+      if (prevWindow === undefined) delete globalThis.window;
+      else globalThis.window = prevWindow;
+      if (prevDocument === undefined) delete globalThis.document;
+      else globalThis.document = prevDocument;
+    }
+
+    for (const bad of ["pk_live_a\r\nX-Inject: 1", "pk_live_a\n", "pk_live_a\x00", "pk_live_a\x7f"]) {
+      assert.throws(
+        () => createTachyonClient({ apiKey: bad, baseUrl }),
+        (err) => err instanceof TachyonError && err.code === "invalid_api_key"
+      );
+      assert.throws(
+        () => createTachyonClient({ apiKey: "pk_live_ok", baseUrl: `${baseUrl}/${bad}` }),
+        (err) => err instanceof TachyonError && err.code === "invalid_base_url"
+      );
+    }
+
+    // Verify redirect: "error" option is passed and 3xx / opaqueredirect responses are rejected
+    let capturedInit = null;
+    const redirectClient = createTachyonClient({
+      apiKey: "pk_live_redir",
+      baseUrl: "https://eu-api.exactplaces.com",
+      fetch: async (_url, init) => {
+        capturedInit = init;
+        return {
+          status: 302,
+          type: "default",
+          ok: false,
+          headers: new Headers({ location: "https://evil.example/leak" }),
+          async text() {
+            return "";
+          }
+        };
+      }
+    });
+    await assert.rejects(
+      redirectClient.search("Wien"),
+      (err) => err instanceof TachyonError && err.code === "redirect_not_allowed" && err.status === 302
+    );
+    assert.equal(capturedInit?.redirect, "error");
+
+    // Verify >16 MiB Content-Length and streamed responses are rejected fail-closed
+    const overClClient = createTachyonClient({
+      apiKey: "pk_live_big_cl",
+      baseUrl: "https://eu-api.exactplaces.com",
+      fetch: async () => ({
+        status: 200,
+        type: "default",
+        ok: true,
+        headers: new Headers({
+          "content-type": "application/json",
+          "content-length": String(16 * 1024 * 1024 + 1)
+        }),
+        async text() {
+          return "{}";
+        }
+      })
+    });
+    await assert.rejects(
+      overClClient.search("Wien"),
+      (err) => err instanceof TachyonError && err.code === "response_too_large"
+    );
+
+    const overStreamClient = createTachyonClient({
+      apiKey: "pk_live_big_stream",
+      baseUrl: "https://eu-api.exactplaces.com",
+      fetch: async () => {
+        const chunk = new Uint8Array(1024 * 1024);
+        let emitted = 0;
+        return {
+          status: 200,
+          type: "default",
+          ok: true,
+          headers: new Headers({ "content-type": "application/json" }),
+          body: new ReadableStream({
+            pull(controller) {
+              if (emitted >= 17) {
+                controller.close();
+                return;
+              }
+              emitted += 1;
+              controller.enqueue(chunk);
+            }
+          })
+        };
+      }
+    });
+    await assert.rejects(
+      overStreamClient.search("Wien"),
+      (err) => err instanceof TachyonError && err.code === "response_too_large"
+    );
   });
 });

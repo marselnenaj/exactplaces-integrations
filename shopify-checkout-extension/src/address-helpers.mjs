@@ -8,8 +8,12 @@ export function createSessionToken() {
   return `ep_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+const CONTROL_CHAR_RE = /[\x00-\x1F\x7F]/;
+
 export function normalizeBaseUrl(rawUrl) {
-  const trimmed = String(rawUrl || "").trim();
+  const input = rawUrl === undefined || rawUrl === null ? "" : String(rawUrl);
+  if (CONTROL_CHAR_RE.test(input)) return DEFAULT_API_BASE_URL;
+  const trimmed = input.trim();
   if (!trimmed) return DEFAULT_API_BASE_URL;
   let parsed;
   try {
@@ -22,7 +26,9 @@ export function normalizeBaseUrl(rawUrl) {
     parsed.username ||
     parsed.password ||
     parsed.search ||
-    parsed.hash
+    parsed.hash ||
+    trimmed.includes("?") ||
+    trimmed.includes("#")
   ) {
     return DEFAULT_API_BASE_URL;
   }
@@ -30,8 +36,12 @@ export function normalizeBaseUrl(rawUrl) {
 }
 
 export function sanitizePublishableKey(rawKey) {
-  const raw = String(rawKey || "").trim();
-  if (/^sk_/i.test(raw)) {
+  const input = rawKey === undefined || rawKey === null ? "" : String(rawKey);
+  if (CONTROL_CHAR_RE.test(input)) {
+    return "";
+  }
+  const raw = input.trim();
+  if (/^(?:sk|tch)_/i.test(raw)) {
     return "";
   }
   return raw;

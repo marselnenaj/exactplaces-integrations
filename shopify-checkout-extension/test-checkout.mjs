@@ -18,7 +18,7 @@ import {
 } from "./src/address-helpers.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, "..");
+const ROOT = path.resolve(__dirname, "..", "..");
 
 describe("Shopify Checkout UI Extension & WooCommerce Inline JS", () => {
   it("normalizes HTTPS base URLs fail-closed and rejects secret sk_ keys", () => {
@@ -31,7 +31,12 @@ describe("Shopify Checkout UI Extension & WooCommerce Inline JS", () => {
 
     assert.equal(sanitizePublishableKey("sk_live_secret_123"), "");
     assert.equal(sanitizePublishableKey("SK_TEST_secret"), "");
+    assert.equal(sanitizePublishableKey("tch_live_legacy_secret"), "");
+    assert.equal(sanitizePublishableKey("TCH_secret_456"), "");
+    assert.equal(sanitizePublishableKey("pk_live_bad\r\nX-Inject: 1"), "");
+    assert.equal(sanitizePublishableKey("pk_live_bad\x00"), "");
     assert.equal(sanitizePublishableKey("pk_live_shop_123"), "pk_live_shop_123");
+    assert.equal(normalizeBaseUrl("https://eu-api.exactplaces.com\r\nX-Bad: 1"), DEFAULT_API_BASE_URL);
     assert.ok(createSessionToken().length >= 10);
   });
 
@@ -89,13 +94,16 @@ describe("Shopify Checkout UI Extension & WooCommerce Inline JS", () => {
     assert.ok(jsx.includes('reactExtension("purchase.checkout.delivery-address.render-before"'));
     assert.ok(jsx.includes("exactplaces.com/attributions"));
     assert.ok(jsx.includes("lastSelectedQueryRef"));
+    assert.ok(jsx.includes("/^(?:sk|tch)_/i"), "Checkout.jsx must reject both sk_* and tch_* secret keys");
+    const redirectMatches = jsx.match(/redirect:\s*["']error["']/g) || [];
+    assert.ok(redirectMatches.length >= 2, "Checkout.jsx must set redirect: 'error' on both fetch() calls");
     assert.equal(/api\.tachyon\.nenaj\.at|Tachyon Cloud/.test(jsx), false);
     assert.equal(/api\.tachyon\.nenaj\.at|Tachyon Cloud/.test(toml), false);
     assert.ok(toml.includes("https://eu-api.exactplaces.com"));
   });
 
   it("executes the WooCommerce inline bootstrap JS cleanly against both Classic and Block Checkout DOMs", () => {
-    const php = fs.readFileSync(path.join(ROOT, "woocommerce/tachyon-checkout.php"), "utf8");
+    const php = fs.readFileSync(path.join(ROOT, "integrations/woocommerce-tachyon-checkout/tachyon-checkout.php"), "utf8");
     const match = php.match(/return <<<JS\n([\s\S]*?)\nJS;/);
     assert.ok(match, "Could not locate JS heredoc in tachyon-checkout.php");
 

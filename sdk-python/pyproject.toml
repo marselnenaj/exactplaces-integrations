@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exactplaces"
+version = "1.0.0"
+description = "Zero-dependency typed Python 3.10+ SDK for the ExactPlaces v2 Geocoding, Validation, Places, Routing, Isochrone, and Logistics API."
+readme = "README.md"
+license = { text = "MIT" }
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+  { name = "Marsel Nenaj", email = "support@exactplaces.com" }
+]
+keywords = ["exactplaces", "geocoding", "address-validation", "routing", "isochrone", "vrp", "gdpr"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed"
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://exactplaces.com"
+Documentation = "https://exactplaces.com/docs"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["exactplaces*"]

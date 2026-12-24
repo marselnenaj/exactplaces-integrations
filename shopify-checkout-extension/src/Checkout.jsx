@@ -96,16 +96,19 @@ function ExactPlacesDeliveryAutocomplete() {
 
   const apiBaseUrl = useMemo(() => normalizeBaseUrl(settings.api_base_url), [settings.api_base_url]);
   const publishableKey = useMemo(() => {
-    const raw = String(settings.publishable_key || "").trim();
-    if (/^sk_/i.test(raw)) {
+    const rawInput = settings.publishable_key === undefined || settings.publishable_key === null
+      ? ""
+      : String(settings.publishable_key);
+    const raw = rawInput.trim();
+    if (/^(?:sk|tch)_/i.test(raw)) {
       if (typeof console !== "undefined" && typeof console.error === "function") {
         console.error(
-          "[ExactPlacesCheckout] Refusing to use a secret API key (sk_*) in Shopify Checkout UI Extension. Use a publishable key (pk_live_...) instead."
+          "[ExactPlacesCheckout] Refusing to use a secret API key (sk_* / tch_*) in Shopify Checkout UI Extension. Use a publishable key (pk_live_...) instead."
         );
       }
       return "";
     }
-    return sanitizePublishableKey(raw);
+    return sanitizePublishableKey(rawInput);
   }, [settings.publishable_key]);
   const enableValidation = settings.enable_validation !== false;
   const preferredLang = useMemo(
@@ -164,6 +167,7 @@ function ExactPlacesDeliveryAutocomplete() {
         const res = await fetch(`${apiBaseUrl}/v1/validate`, {
           method: "POST",
           credentials: "omit",
+          redirect: "error",
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
@@ -231,6 +235,7 @@ function ExactPlacesDeliveryAutocomplete() {
         const res = await fetch(`${apiBaseUrl}/v1/api?${params.toString()}`, {
           method: "GET",
           credentials: "omit",
+          redirect: "error",
           headers: {
             Accept: "application/json",
             Authorization: `Bearer ${publishableKey}`

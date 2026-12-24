@@ -1,0 +1,32 @@
+{
+  "name": "@exactplaces/migrate",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI to scan and migrate Google Maps, Mapbox, and HERE geocoding/places/routing URLs to ExactPlaces.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "exactplaces-migrate": "./bin/exactplaces-migrate.mjs"
+  },
+  "exports": {
+    ".": "./src/scanner.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "exactplaces",
+    "google-maps",
+    "mapbox",
+    "here",
+    "geocoding",
+    "migration",
+    "cli",
+    "gdpr"
+  ]
+}

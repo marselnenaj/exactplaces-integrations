@@ -1,0 +1,39 @@
+{
+  "node": "n8n-nodes-exactplaces.exactPlaces",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": [
+    "Data & Storage",
+    "Utility",
+    "Sales"
+  ],
+  "subcategories": {
+    "Utility": [
+      "Geocoding",
+      "Routing",
+      "Address Validation"
+    ]
+  },
+  "alias": [
+    "ExactPlaces",
+    "Tachyon",
+    "Geocode",
+    "Address Validation",
+    "Deliverability",
+    "Isochrone",
+    "Routing",
+    "Geofence"
+  ],
+  "resources": {
+    "credentialDocumentation": [
+      {
+        "url": "https://exactplaces.com/docs/authentication"
+      }
+    ],
+    "primaryDocumentation": [
+      {
+        "url": "https://exactplaces.com/docs"
+      }
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "name": "exactplaces",
+  "label": "ExactPlaces",
+  "version": "1.0.0",
+  "theme": "#0EA5E9",
+  "base": {
+    "baseUrl": "https://eu-api.exactplaces.com",
+    "headers": {
+      "Authorization": "Bearer {{connection.apiKey}}",
+      "Accept": "application/json"
+    }
+  },
+  "connection": {
+    "type": "apiKey",
+    "label": "ExactPlaces API Key",
+    "parameters": [
+      {
+        "name": "apiKey",
+        "type": "password",
+        "label": "API Key (sk_live_*)",
+        "required": true
+      }
+    ],
+    "test": {
+      "url": "/v1/search",
+      "method": "GET",
+      "qs": {
+        "q": "Wien",
+        "limit": 1
+      }
+    }
+  },
+  "modules": [
+    {
+      "name": "searchAddress",
+      "label": "Search Address",
+      "type": "search",
+      "communication": {
+        "url": "/v1/search",
+        "method": "GET",
+        "qs": {
+          "q": "{{parameters.query}}",
+          "lang": "{{parameters.lang}}",
+          "countrycode": "{{parameters.countrycode}}",
+          "limit": "{{parameters.limit}}"
+        },
+        "response": {
+          "iterate": "{{body.features}}"
+        }
+      },
+      "parameters": [
+        { "name": "query", "type": "text", "label": "Query", "required": true },
+        { "name": "lang", "type": "text", "label": "Language", "default": "en" },
+        { "name": "countrycode", "type": "text", "label": "Country Code (ISO-2)" },
+        { "name": "limit", "type": "uinteger", "label": "Limit", "default": 5 }
+      ]
+    },
+    {
+      "name": "validateAddress",
+      "label": "Validate Address",
+      "type": "action",
+      "communication": {
+        "url": "/v1/validate",
+        "method": "POST",
+        "body": {
+          "address": "{{parameters.address}}",
+          "street": "{{parameters.street}}",
+          "housenumber": "{{parameters.housenumber}}",
+          "postcode": "{{parameters.postcode}}",
+          "city": "{{parameters.city}}",
+          "countrycode": "{{parameters.countrycode}}"
+        }
+      },
+      "parameters": [
+        { "name": "address", "type": "text", "label": "Full Address" },
+        { "name": "street", "type": "text", "label": "Street" },
+        { "name": "housenumber", "type": "text", "label": "House Number" },
+        { "name": "postcode", "type": "text", "label": "Postcode" },
+        { "name": "city", "type": "text", "label": "City" },
+        { "name": "countrycode", "type": "text", "label": "Country Code" }
+      ]
+    },
+    {
+      "name": "deliverabilityCheck",
+      "label": "Deliverability Check",
+      "type": "action",
+      "communication": {
+        "url": "/v1/deliverability",
+        "method": "POST",
+        "body": {
+          "address": "{{parameters.address}}",
+          "countrycode": "{{parameters.countrycode}}",
+          "carrier": "{{parameters.carrier}}"
+        }
+      },
+      "parameters": [
+        { "name": "address", "type": "text", "label": "Address", "required": true },
+        { "name": "countrycode", "type": "text", "label": "Country Code" },
+        { "name": "carrier", "type": "text", "label": "Carrier" }
+      ]
+    },
+    {
+      "name": "calculateRoute",
+      "label": "Calculate Route",
+      "type": "action",
+      "communication": {
+        "url": "/v1/route",
+        "method": "POST",
+        "body": {
+          "coordinates": "{{parameters.coordinates}}",
+          "profile": "{{parameters.profile}}",
+          "steps": "{{parameters.steps}}"
+        }
+      },
+      "parameters": [
+        { "name": "coordinates", "type": "array", "label": "Waypoints ([lon, lat])", "required": true },
+        { "name": "profile", "type": "select", "label": "Profile", "default": "car", "options": ["car", "bicycle", "foot", "truck"] },
+        { "name": "steps", "type": "boolean", "label": "Include Turn Steps", "default": false }
+      ]
+    },
+    {
+      "name": "computeIsochrone",
+      "label": "Compute Isochrone",
+      "type": "action",
+      "communication": {
+        "url": "/v1/isochrone",
+        "method": "POST",
+        "body": {
+          "lat": "{{parameters.lat}}",
+          "lon": "{{parameters.lon}}",
+          "contours_minutes": "{{parameters.contoursMinutes}}",
+          "profile": "{{parameters.profile}}"
+        }
+      },
+      "parameters": [
+        { "name": "lat", "type": "number", "label": "Latitude", "required": true },
+        { "name": "lon", "type": "number", "label": "Longitude", "required": true },
+        { "name": "contoursMinutes", "type": "array", "label": "Contours (Minutes)", "required": true },
+        { "name": "profile", "type": "select", "label": "Profile", "default": "car", "options": ["car", "bicycle", "foot", "truck"] }
+      ]
+    },
+    {
+      "name": "geofenceCheck",
+      "label": "Geofence Check",
+      "type": "action",
+      "communication": {
+        "url": "/v1/geofence",
+        "method": "POST",
+        "body": {
+          "lat": "{{parameters.lat}}",
+          "lon": "{{parameters.lon}}",
+          "polygons": "{{parameters.polygons}}"
+        }
+      },
+      "parameters": [
+        { "name": "lat", "type": "number", "label": "Latitude", "required": true },
+        { "name": "lon", "type": "number", "label": "Longitude", "required": true },
+        { "name": "polygons", "type": "array", "label": "Polygons", "required": true }
+      ]
+    }
+  ]
+}

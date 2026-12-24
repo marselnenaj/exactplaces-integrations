@@ -5,6 +5,9 @@
 
 const DEFAULT_BASE_URL = "https://eu-api.exactplaces.com";
 const DEFAULT_TIMEOUT_MS = 10_000;
+const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
+const CONTROL_CHAR_RE = /[\x00-\x1F\x7F]/;
+const SECRET_KEY_RE = /^(?:sk|tch)_/i;
 
 function generateSessionId() {
   if (typeof globalThis.crypto?.randomUUID === "function") {
@@ -25,7 +28,14 @@ export class TachyonError extends Error {
 }
 
 function normalizeBaseUrl(baseUrl) {
-  const raw = String(baseUrl || DEFAULT_BASE_URL).trim() || DEFAULT_BASE_URL;
+  const rawInput = baseUrl === undefined || baseUrl === null ? DEFAULT_BASE_URL : String(baseUrl);
+  if (CONTROL_CHAR_RE.test(rawInput)) {
+    throw new TachyonError("Invalid baseUrl: ASCII control characters are not allowed.", {
+      status: 0,
+      code: "invalid_base_url"
+    });
+  }
+  const raw = rawInput.trim() || DEFAULT_BASE_URL;
   let parsed;
   try {
     parsed = new URL(raw);
@@ -46,7 +56,14 @@ function normalizeBaseUrl(baseUrl) {
       }
     );
   }
-  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+  if (
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash ||
+    raw.includes("?") ||
+    raw.includes("#")
+  ) {
     throw new TachyonError(
       "Invalid baseUrl: credentials, query parameters, and fragments are not allowed.",
       {
@@ -56,6 +73,50 @@ function normalizeBaseUrl(baseUrl) {
     );
   }
   return `${parsed.origin}${parsed.pathname.replace(/\/+$/, "")}`;
+}
+
+async function readBoundedText(response, maxBytes = MAX_RESPONSE_BYTES) {
+  const clHeader = response.headers?.get?.("content-length");
+  const cl = clHeader !== null && clHeader !== undefined && clHeader !== "" ? Number(clHeader) : 0;
+  if (Number.isFinite(cl) && cl > maxBytes) {
+    try { await response.body?.cancel?.(); } catch {}
+    throw new TachyonError(`Tachyon API response exceeded ${maxBytes} bytes.`, {
+      status: response.status || 0,
+      code: "response_too_large"
+    });
+  }
+  if (response.body && typeof response.body.getReader === "function") {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let total = 0;
+    let out = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch {}
+        throw new TachyonError(`Tachyon API response exceeded ${maxBytes} bytes.`, {
+          status: response.status || 0,
+          code: "response_too_large"
+        });
+      }
+      out += decoder.decode(value, { stream: true });
+    }
+    out += decoder.decode();
+    return out;
+  }
+  const text = await response.text();
+  if (
+    text.length > maxBytes ||
+    (typeof TextEncoder !== "undefined" && new TextEncoder().encode(text).byteLength > maxBytes)
+  ) {
+    throw new TachyonError(`Tachyon API response exceeded ${maxBytes} bytes.`, {
+      status: response.status || 0,
+      code: "response_too_large"
+    });
+  }
+  return text;
 }
 
 function appendParams(searchParams, record) {
@@ -115,15 +176,22 @@ export function featureToAddress(feature) {
 }
 
 export function createTachyonClient(config = {}) {
-  const apiKey = String(config.apiKey || "").trim();
+  const rawApiKey = config.apiKey === undefined || config.apiKey === null ? "" : String(config.apiKey);
+  if (CONTROL_CHAR_RE.test(rawApiKey)) {
+    throw new TachyonError("Invalid apiKey: ASCII control characters are not allowed.", {
+      status: 0,
+      code: "invalid_api_key"
+    });
+  }
+  const apiKey = rawApiKey.trim();
   if (
     typeof window !== "undefined" &&
     typeof document !== "undefined" &&
-    /^sk_/i.test(apiKey) &&
+    SECRET_KEY_RE.test(apiKey) &&
     !config.dangerouslyAllowBrowser
   ) {
     throw new TachyonError(
-      "Refusing to use a secret API key (sk_*) in a browser environment. Use a publishable key (pk_live_*) or ephemeral token (ep_tok_*).",
+      "Refusing to use a secret API key (sk_* / tch_*) in a browser environment. Use a publishable key (pk_live_*) or ephemeral token (ep_tok_*).",
       {
         status: 0,
         code: "secret_key_in_browser"
@@ -197,12 +265,21 @@ export function createTachyonClient(config = {}) {
         headers: mergedHeaders,
         body: serializedBody,
         credentials,
+        redirect: "error",
         signal: reqController.signal
       });
 
+      if (response.type === "opaqueredirect" || (response.status >= 300 && response.status < 400)) {
+        try { await response.body?.cancel?.(); } catch {}
+        throw new TachyonError(`HTTP redirect (${response.status}) is not allowed.`, {
+          status: response.status || 0,
+          code: "redirect_not_allowed"
+        });
+      }
+
       const contentType = response.headers.get("content-type") || "";
       const isJson = contentType.includes("application/json") || contentType.includes("+json");
-      const rawText = await response.text();
+      const rawText = await readBoundedText(response, MAX_RESPONSE_BYTES);
       let payload = null;
       if (rawText) {
         if (isJson) {
@@ -721,13 +798,24 @@ export class TachyonAddressElement extends BaseHTMLElement {
     if (this._client) {
       this._client.cancelSearch();
     }
-    const apiKey = String(this.getAttribute("api-key") || "").trim();
-    if (/^sk_/i.test(apiKey)) {
+    const rawApiKey = String(this.getAttribute("api-key") || "");
+    if (CONTROL_CHAR_RE.test(rawApiKey)) {
       this._secretKeyBlocked = true;
       this._client = null;
       if (typeof console !== "undefined" && typeof console.error === "function") {
         console.error(
-          "[tachyon-address] Refusing to use a secret API key (sk_*) in the browser Web Component. Use a publishable key (pk_live_*) or ephemeral token (ep_tok_*) instead."
+          "[tachyon-address] Invalid api-key: ASCII control characters are not allowed."
+        );
+      }
+      return;
+    }
+    const apiKey = rawApiKey.trim();
+    if (SECRET_KEY_RE.test(apiKey)) {
+      this._secretKeyBlocked = true;
+      this._client = null;
+      if (typeof console !== "undefined" && typeof console.error === "function") {
+        console.error(
+          "[tachyon-address] Refusing to use a secret API key (sk_* / tch_*) in the browser Web Component. Use a publishable key (pk_live_*) or ephemeral token (ep_tok_*) instead."
         );
       }
       return;

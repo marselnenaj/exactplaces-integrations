@@ -1,0 +1,163 @@
+{
+  "version": "1.0.0",
+  "platformVersion": "15.10.0",
+  "name": "ExactPlaces",
+  "description": "EU-sovereign geocoding, address validation, postal deliverability, and travel-time isochrones.",
+  "authentication": {
+    "type": "custom",
+    "fields": [
+      {
+        "key": "apiKey",
+        "label": "ExactPlaces API Key",
+        "type": "password",
+        "required": true,
+        "helpText": "Use a server secret key (sk_live_*) from your ExactPlaces dashboard. Sent strictly in the Authorization: Bearer header."
+      },
+      {
+        "key": "baseUrl",
+        "label": "API Base URL",
+        "type": "string",
+        "required": false,
+        "default": "https://eu-api.exactplaces.com"
+      }
+    ],
+    "test": {
+      "url": "https://eu-api.exactplaces.com/v1/search",
+      "method": "GET",
+      "params": {
+        "q": "Stephansplatz 1, Wien",
+        "limit": "1"
+      },
+      "headers": {
+        "Authorization": "Bearer {{bundle.authData.apiKey}}",
+        "Accept": "application/json"
+      }
+    }
+  },
+  "creates": {
+    "search_address": {
+      "key": "search_address",
+      "noun": "Address",
+      "display": {
+        "label": "Search / Geocode Address",
+        "description": "Forward geocode an address string into coordinates and normalized components."
+      },
+      "operation": {
+        "inputFields": [
+          { "key": "q", "label": "Query", "type": "string", "required": true },
+          { "key": "lang", "label": "Language", "type": "string", "required": false, "default": "en" },
+          { "key": "countrycode", "label": "Country Code (ISO-2)", "type": "string", "required": false },
+          { "key": "limit", "label": "Max Results", "type": "integer", "required": false, "default": "5" }
+        ],
+        "perform": {
+          "url": "https://eu-api.exactplaces.com/v1/search",
+          "method": "GET",
+          "headers": {
+            "Authorization": "Bearer {{bundle.authData.apiKey}}",
+            "Accept": "application/json"
+          },
+          "params": {
+            "q": "{{bundle.inputData.q}}",
+            "lang": "{{bundle.inputData.lang}}",
+            "countrycode": "{{bundle.inputData.countrycode}}",
+            "limit": "{{bundle.inputData.limit}}"
+          }
+        }
+      }
+    },
+    "validate_address": {
+      "key": "validate_address",
+      "noun": "Validation Verdict",
+      "display": {
+        "label": "Validate & Standardize Address",
+        "description": "Validate checkout or CRM addresses and return standardized components."
+      },
+      "operation": {
+        "inputFields": [
+          { "key": "address", "label": "Single-Line Address", "type": "string", "required": false },
+          { "key": "street", "label": "Street", "type": "string", "required": false },
+          { "key": "housenumber", "label": "House Number", "type": "string", "required": false },
+          { "key": "postcode", "label": "Postal Code", "type": "string", "required": false },
+          { "key": "city", "label": "City", "type": "string", "required": false },
+          { "key": "countrycode", "label": "Country Code (ISO-2)", "type": "string", "required": false }
+        ],
+        "perform": {
+          "url": "https://eu-api.exactplaces.com/v1/validate",
+          "method": "POST",
+          "headers": {
+            "Authorization": "Bearer {{bundle.authData.apiKey}}",
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "address": "{{bundle.inputData.address}}",
+            "street": "{{bundle.inputData.street}}",
+            "housenumber": "{{bundle.inputData.housenumber}}",
+            "postcode": "{{bundle.inputData.postcode}}",
+            "city": "{{bundle.inputData.city}}",
+            "countrycode": "{{bundle.inputData.countrycode}}"
+          }
+        }
+      }
+    },
+    "check_deliverability": {
+      "key": "check_deliverability",
+      "noun": "Deliverability Verdict",
+      "display": {
+        "label": "Check Postal Deliverability",
+        "description": "Score whether a shipping address is deliverable before creating a parcel label."
+      },
+      "operation": {
+        "inputFields": [
+          { "key": "address", "label": "Address", "type": "string", "required": true },
+          { "key": "countrycode", "label": "Country Code (ISO-2)", "type": "string", "required": false },
+          { "key": "carrier", "label": "Carrier Hint", "type": "string", "required": false }
+        ],
+        "perform": {
+          "url": "https://eu-api.exactplaces.com/v1/deliverability",
+          "method": "POST",
+          "headers": {
+            "Authorization": "Bearer {{bundle.authData.apiKey}}",
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          "body": {
+            "address": "{{bundle.inputData.address}}",
+            "countrycode": "{{bundle.inputData.countrycode}}",
+            "carrier": "{{bundle.inputData.carrier}}"
+          }
+        }
+      }
+    },
+    "compute_isochrone": {
+      "key": "compute_isochrone",
+      "noun": "Isochrone",
+      "display": {
+        "label": "Compute Travel-Time Isochrone",
+        "description": "Generate GeoJSON reachability polygons for 1 to 4 minute contours."
+      },
+      "operation": {
+        "inputFields": [
+          { "key": "lat", "label": "Latitude", "type": "number", "required": true },
+          { "key": "lon", "label": "Longitude", "type": "number", "required": true },
+          { "key": "contours_minutes", "label": "Contours (minutes, comma-separated)", "type": "string", "required": true, "default": "10,20" },
+          { "key": "profile", "label": "Travel Profile", "type": "string", "required": false, "default": "car", "choices": ["car", "bicycle", "foot", "truck"] }
+        ],
+        "perform": {
+          "url": "https://eu-api.exactplaces.com/v1/isochrone",
+          "method": "GET",
+          "headers": {
+            "Authorization": "Bearer {{bundle.authData.apiKey}}",
+            "Accept": "application/json"
+          },
+          "params": {
+            "lat": "{{bundle.inputData.lat}}",
+            "lon": "{{bundle.inputData.lon}}",
+            "contours_minutes": "{{bundle.inputData.contours_minutes}}",
+            "profile": "{{bundle.inputData.profile}}"
+          }
+        }
+      }
+    }
+  }
+}

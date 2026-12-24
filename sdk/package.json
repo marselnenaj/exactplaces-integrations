@@ -16,7 +16,8 @@
   },
   "files": [
     "tachyon-sdk.mjs",
-    "tachyon-sdk.d.ts"
+    "tachyon-sdk.d.ts",
+    "LICENSE"
   ],
   "sideEffects": false,
   "engines": {

@@ -1,89 +1,30 @@
-# ExactPlaces Integrations (Powered by Tachyon)
+# ExactPlaces SDKs, Plugins & Connectors
 
-Official open-source checkout plugins and zero-dependency TypeScript/JavaScript SDK for [ExactPlaces](https://exactplaces.com) (built on the MIT-licensed [Tachyon](https://github.com/marselnenaj/tachyon) Rust geocoding engine).
+Official MIT-licensed SDKs, checkout plugins, CLI migration tool, and automation connectors for **[ExactPlaces](https://exactplaces.com)** (EU-hosted geocoding, 7 official EU address registers, 198.5M vector tiles, 182.4M POIs, CCH routing, isochrones & static maps; `permanent_storage_allowed: true`).
 
-- **220 countries · 274M+ house numbers** (OpenStreetMap Planet + official open-data registers for AT BEV, CH swisstopo/GWR, DE 8 open-data states, FR BAN)
-- **0.69 ms p50 engine latency**, 100% EU-hosted in Germany (IONOS SE), **0 bytes of query or IP logs**
-- **Permanent CRM/ERP storage allowed** (`permanent_storage_allowed: true`)
-- **Zero cookies, zero tracking**, works with your ExactPlaces account or any self-hosted Tachyon gateway
+## Official Repositories & Packages
 
-## Packages
-
-| Directory | Description | Install / Download |
+| Integration | Location / Package | Notes |
 | --- | --- | --- |
-| [`woocommerce/`](./woocommerce) | WooCommerce Checkout Address Autocomplete & optional `POST /v1/validate` (Classic & Block Checkout, HPOS compatible, clean `uninstall.php`) | [Download ZIP](https://exactplaces.com/downloads/exactplaces-woocommerce-checkout.zip?v=1.1) or GitHub Releases |
-| [`shopify/`](./shopify) | Shopify Checkout UI Extension (`purchase.checkout.delivery-address.render-before`) with inline address validation badges | [Download ZIP](https://exactplaces.com/downloads/exactplaces-shopify-checkout-extension.zip?v=1.1) or copy `shopify/` into your Shopify app |
-| [`sdk/`](./sdk) | Zero-dependency ESM JavaScript / TypeScript SDK & `<tachyon-address>` Web Component | [Download ZIP](https://exactplaces.com/downloads/exactplaces-sdk.zip?v=1.1) or direct [`exactplaces-sdk.mjs`](https://exactplaces.com/downloads/exactplaces-sdk.mjs?v=1.1) |
+| **Remote MCP Server (15 Tools)** | [marselnenaj/exactplaces-mcp](https://github.com/marselnenaj/exactplaces-mcp) · Official MCP Registry `com.exactplaces/mcp` | `https://exactplaces.com/mcp` |
+| **Go SDK** | [marselnenaj/exactplaces-go](https://github.com/marselnenaj/exactplaces-go) · `go get github.com/marselnenaj/exactplaces-go@v1.0.0` | Zero-dependency, `pkg.go.dev` indexed |
+| **PHP SDK (8.1+)** | [marselnenaj/exactplaces-php](https://github.com/marselnenaj/exactplaces-php) (`exactplaces/php-sdk`) | Zero-dependency strict PHP |
+| **Shopware 6 Plugin** | [marselnenaj/exactplaces-shopware6](https://github.com/marselnenaj/exactplaces-shopware6) (`exactplaces/shopware6-checkout`) | Shopware 6.5 / 6.6 + ZIP Release |
+| **WooCommerce Plugin** | [marselnenaj/exactplaces-woocommerce](https://github.com/marselnenaj/exactplaces-woocommerce) | Classic + Block Checkout + ZIP Release |
+| **JavaScript / TypeScript SDK** | `./sdk` (`@tachyon-cloud/sdk`) | Zero-dep ESM + `<tachyon-address>` Web Component |
+| **React 18/19 Hooks & Combobox** | `./sdk-react` (`@exactplaces/react`) | WAI-ARIA accessible autocomplete, routing & static maps |
+| **Python 3.10+ SDK** | `./sdk-python` (`exactplaces`) | Zero-dependency typed Python client |
+| **Migration Scanner CLI** | `./cli-migrate` (`@exactplaces/migrate`) | Scans Google Maps, Mapbox & HERE URLs in codebases |
+| **n8n Community Node** | `./n8n-nodes-exactplaces` (`n8n-nodes-exactplaces`) | 8 geo, routing, isochrone & geofence operations |
+| **Shopify Checkout Extension** | `./shopify-checkout-extension` | Shopify Checkout UI Extension (2025.1) |
+| **Magento 2, Make, Zapier & CRM** | `./connectors/` | Magento 2, Make, Zapier, HubSpot, Odoo, Salesforce Apex |
 
-Looking for a single-line HTML drop-in without installing a plugin? Use the `< 4 KB` zero-cookie browser widget directly:
+## Security Guarantees (All Integrations)
 
-```html
-<script
-  src="https://eu-api.exactplaces.com/autocomplete.js"
-  data-api-key="pk_live_YOUR_PUBLISHABLE_KEY"
-  data-input="#street"
-  data-zip="#zip"
-  data-city="#city"
-  data-country="#country"
-  async></script>
-```
+- HTTPS strictly enforced on all non-loopback endpoints
+- HTTP redirects disabled (`redirect: "error"` / `CURLOPT_FOLLOWLOCATION => false` / `disableFollowRedirect: true`)
+- Bearer / header authentication only (never API keys in URL query strings)
+- Secret keys (`sk_live_*`) rejected in browser-side SDKs and static map URLs
+- ASCII control-character / CRLF & path-traversal rejection verified by unit tests
 
-## Quick Start
-
-### 1. WooCommerce (`woocommerce/`)
-1. Download `exactplaces-woocommerce-checkout.zip` from [Releases](https://github.com/marselnenaj/exactplaces-integrations/releases) (or run `python3 scripts/build-zips.py`).
-2. In WordPress Admin go to **Plugins > Add New > Upload Plugin**, upload the ZIP, and activate it.
-3. Open **WooCommerce > Settings > ExactPlaces Address**.
-4. Enter your domain-restricted Publishable API Key (`pk_live_...` from the [ExactPlaces Dashboard](https://exactplaces.com/dashboard)) and ensure your shop origin is listed in **Allowed Origins**.
-5. Works with both **Classic Checkout** (`#billing_address_1` / `#shipping_address_1`) and **WooCommerce 8.3+ Block Checkout** (`#billing-address_1` / `#shipping-address_1`).
-
-### 2. Shopify Checkout UI Extension (`shopify/`)
-1. Copy `shopify/` into your Shopify app's `extensions/` directory.
-2. Configure `publishable_key` (`pk_live_...`) and optional `api_base_url` (defaults to `https://eu-api.exactplaces.com`) in the Shopify Checkout Editor.
-3. Supports autocomplete suggestions, `applyShippingAddressChange`, and inline `POST /v1/validate` confirmation badges.
-
-### 3. TypeScript / JavaScript SDK (`sdk/`)
-```js
-import { createTachyonClient } from "./sdk/tachyon-sdk.mjs";
-
-const client = createTachyonClient({
-  apiKey: process.env.EXACTPLACES_API_KEY,
-  baseUrl: "https://eu-api.exactplaces.com"
-});
-
-const hits = await client.search({ q: "Stephansplatz Wien", limit: 3, enrich: true });
-const check = await client.validate({
-  street: "Seitenstettengasse",
-  housenumber: "5",
-  postcode: "1010",
-  city: "Wien",
-  countrycode: "AT"
-});
-```
-
-## Running Tests
-
-```bash
-# JavaScript / TypeScript SDK + Shopify helpers + WooCommerce inline JS DOM tests (Node.js 20+)
-node --test sdk/test-sdk.mjs shopify/test-checkout.mjs
-
-# WooCommerce PHP 8.x syntax & unit tests
-php -l woocommerce/tachyon-checkout.php
-php -l woocommerce/uninstall.php
-php woocommerce/test-plugin.php
-
-# Build reproducible release archives in dist/
-python3 scripts/build-zips.py
-```
-
-## Contributing & Security
-
-Pull requests and issues (for example WooCommerce themes, Germanized / German Market compatibility, Shopware or Magento integrations) are very welcome.
-
-- **Security:** Never commit or embed `sk_live_` secret keys in browser plugins or storefront code. Always use domain-restricted `pk_live_` keys or short-lived `ep_tok_` browser tokens (`POST /v1/tokens`).
-- **Docs & Live Playground:** https://exactplaces.com/docs · https://exactplaces.com/playground
-- **Engine (MIT):** https://github.com/marselnenaj/tachyon
-
-## License
-
-MIT License. See [LICENSE](./LICENSE).
+Documentation: [https://exactplaces.com/docs](https://exactplaces.com/docs) · Agency Partner Program (20-30% recurring): [https://exactplaces.com/partners](https://exactplaces.com/partners)

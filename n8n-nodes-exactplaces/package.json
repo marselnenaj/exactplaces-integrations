@@ -1,0 +1,47 @@
+{
+  "name": "n8n-nodes-exactplaces",
+  "version": "1.0.0",
+  "description": "Official n8n community node for ExactPlaces v2: EU-hosted geocoding, address validation (7 EU registers), 182M POIs, CCH routing, isochrones & geofencing.",
+  "keywords": [
+    "n8n-community-node-package",
+    "exactplaces",
+    "geocoding",
+    "address-validation",
+    "routing",
+    "isochrone",
+    "maps",
+    "gdpr"
+  ],
+  "license": "MIT",
+  "homepage": "https://exactplaces.com/docs",
+  "author": {
+    "name": "Marsel Nenaj",
+    "email": "support@exactplaces.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/marselnenaj/exactplaces-integrations.git",
+    "directory": "n8n-nodes-exactplaces"
+  },
+  "main": "index.js",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/ExactPlacesApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/ExactPlaces/ExactPlaces.node.js"
+    ]
+  },
+  "scripts": {
+    "build": "tsc && cp nodes/ExactPlaces/ExactPlaces.node.json dist/nodes/ExactPlaces/ExactPlaces.node.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

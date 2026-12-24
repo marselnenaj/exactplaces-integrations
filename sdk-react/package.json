@@ -1,0 +1,41 @@
+{
+  "name": "@exactplaces/react",
+  "version": "1.0.0",
+  "description": "Zero-build ESM React 18/19 hooks, accessible address autocomplete combobox, routing/isochrone hook, and static map URL builder for ExactPlaces.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.mjs",
+  "module": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "default": "./index.mjs"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "LICENSE",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "react": ">=18.0.0 <20.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "exactplaces",
+    "react",
+    "hooks",
+    "autocomplete",
+    "geocoding",
+    "routing",
+    "isochrone",
+    "static-maps",
+    "gdpr"
+  ]
+}
